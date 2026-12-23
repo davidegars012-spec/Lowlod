@@ -10,7 +10,13 @@ jobs:
         with: { distribution: temurin, java-version: 25 }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '9.9.4' }
-      - run: gradle build
-        working-directory: mod
+      - working-directory: mod
+        run: |
+          set -o pipefail
+          gradle build 2>&1 | tee log.txt && exit 0
+          set +eo pipefail
+          msg=$( (grep -A8 -E "error:|What went wrong" log.txt || tail -n 30 log.txt) | head -40 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+          echo "::error::$msg"
+          exit 1
       - uses: actions/upload-artifact@v4
         with: { name: lowlod-jar, path: mod/build/libs/*.jar }
